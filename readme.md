@@ -58,11 +58,3 @@ Install the app
 ## Supported IPTV Formats
 - M3U / M3U8
 - Xtream Codes API
-
----
-
-## Repository
-https://github.com/sharktie/lg-iptv
-
-## Community / Support
-Discord: https://discord.gg/2UmPGtWcMX

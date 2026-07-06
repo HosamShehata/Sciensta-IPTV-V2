@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sciensta IPTV</title>
+    <meta name="theme-color" content="#0c0c0e" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <script src="dist/js/polyfills.js"></script>
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="assets/home.css" />
+</head>
+<body>
+    <div id="home">
+        <!-- Header: logo + lang toggle (start side) — clock (center) — date/day (end side) -->
+        <div id="home-header">
+            <div id="home-brand">
+                <div class="app-logo">
+                    <span class="app-logo-main">Sciensta</span>
+                    <span class="app-logo-sub">IPTV</span>
+                </div>
+                <button id="lang-toggle" class="glass-surface" tabindex="-1">
+                    <span id="lang-toggle-label">EN</span>
+                </button>
+            </div>
+
+            <div id="home-clock">--:--</div>
+
+            <div id="home-date"></div>
+        </div>
+
+        <!-- Hero: swipeable carousel of everything continuable, or a branded
+             placeholder while there's nothing yet — the space is always
+             reserved so the layout never looks unfinished. -->
+        <div id="home-hero">
+            <div id="hero-track"></div>
+            <div id="hero-dots"></div>
+        </div>
+
+        <!-- Main menu: 7 items, single row -->
+        <div id="home-menu">
+            <button class="menu-item glass-surface" id="menu-livetv" tabindex="-1" data-page="pages/livetv.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span>
+                <span class="menu-label" data-i18n="live_tv"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-series" tabindex="-1" data-page="pages/series.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg></span>
+                <span class="menu-label" data-i18n="series"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-movies" tabindex="-1" data-page="pages/movies.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16" fill="currentColor"/></svg></span>
+                <span class="menu-label" data-i18n="movies"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-continue" tabindex="-1" data-page="pages/continue-watching.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>
+                <span class="menu-label" data-i18n="continue_watching"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-favorites" tabindex="-1" data-page="pages/favorites.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+                <span class="menu-label" data-i18n="favorites"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-search" tabindex="-1" data-page="pages/search.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <span class="menu-label" data-i18n="advanced_search"></span>
+            </button>
+            <button class="menu-item glass-surface" id="menu-settings" tabindex="-1" data-page="pages/settings.html">
+                <span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+                <span class="menu-label" data-i18n="settings"></span>
+            </button>
+        </div>
+
+        <!-- Footer: one-shot speed test, flips side automatically with language -->
+        <div id="home-footer">
+            <button id="wifi-speed" class="glass-surface" tabindex="-1">
+                <span id="wifi-icon">🌐</span>
+                <span id="wifi-value">--</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Exit confirmation — LG's own guidance: platformBack() only opens the
+         Home launcher on webOS <6.0 rather than truly closing the app, so a
+         custom confirm + window.close() is the reliable, recommended path. -->
+    <div class="modal-overlay" id="exit-modal" hidden>
+        <div class="modal-box">
+            <div class="modal-heading" data-i18n="exit_confirm_title">Exit Sciensta IPTV?</div>
+            <div class="modal-btns">
+                <button class="modal-btn" id="exit-cancel-btn" data-i18n="exit_cancel">Cancel</button>
+                <button class="modal-btn modal-btn-ok" id="exit-confirm-btn" data-i18n="exit_confirm">Exit</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+        <script src="dist/js/iptv-core.js"></script>
+    <script src="config/config.js"></script>
+    <script src="dist/js/speedtest.js"></script>
+    <script src="dist/js/home.js"></script>
+    <script defer src="dist/js/prewarm.js"></script>
+</body>
+</html>

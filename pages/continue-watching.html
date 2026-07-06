@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sciensta IPTV</title>
+    <meta name="theme-color" content="#0c0c0e" />
+    <link rel="stylesheet" href="../assets/base.css" />
+    <script src="../dist/js/polyfills.js"></script>
+    <script src="../js/theme.js"></script>
+    <script src="../js/i18n.js"></script>
+    <link rel="stylesheet" href="../assets/vod-common.css" />
+    <link rel="stylesheet" href="../assets/browse-page.css" />
+</head>
+<body>
+
+<div id="browse-page">
+    <div id="browse-header" class="browse-header-new">
+        <button id="browse-back" class="glass-surface" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10L13 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="app-logo" style="flex-shrink:0;">
+            <span class="app-logo-main">Sciensta</span>
+            <span class="app-logo-sub">IPTV</span>
+        </div>
+        <div id="browse-header-titles">
+            <span id="browse-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1.5rem;height:1.5rem;vertical-align:middle;margin-inline-end:0.5rem;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> <span data-i18n="continue_watching">Continue Watching</span></span>
+            <span id="browse-count"></span>
+        </div>
+        <span id="browse-clock"></span>
+    </div>
+
+    <div id="browse-tabs">
+        <button class="browse-tab active" data-tab="movies" data-i18n="movies">Movies</button>
+        <button class="browse-tab" data-tab="series" data-i18n="series">Series</button>
+        <button class="browse-tab" data-tab="live" data-i18n="live_tv">Live TV</button>
+    </div>
+
+    <div class="browse-tab-panel active" id="cw-panel-movies">
+        <div class="vod-grid" id="cw-movies"></div>
+        <p class="browse-empty" id="cw-movies-empty" hidden data-i18n="nothing_to_continue"></p>
+    </div>
+    <div class="browse-tab-panel" id="cw-panel-series">
+        <div class="vod-grid" id="cw-series"></div>
+        <p class="browse-empty" id="cw-series-empty" hidden data-i18n="nothing_to_continue"></p>
+    </div>
+    <div class="browse-tab-panel" id="cw-panel-live">
+        <div class="vod-grid" id="cw-live"></div>
+        <p class="browse-empty" id="cw-live-empty" hidden>Watch a channel first, then it'll show up here.</p>
+    </div>
+</div>
+
+<script src="../dist/js/iptv-core.js"></script>
+<script src="../config/config.js"></script>
+<script src="../dist/js/browse-continue.js"></script>
+</body>
+</html>

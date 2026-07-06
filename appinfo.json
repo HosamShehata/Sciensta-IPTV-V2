@@ -1,0 +1,16 @@
+{
+  "id": "com.hosamshehata.sciensta",
+  "version": "1.0.2",
+  "vendor": "Hosam Shehata",
+  "type": "web",
+  "main": "index.html",
+  "title": "Sciensta IPTV",
+  "icon": "icon.png",
+  "largeIcon": "icon_large.png",
+  "iconColor": "#0c0c0e",
+  "splashBackground": "splash.png",
+  "disableBackHistoryAPI": true,
+  "requiredPermissions": [
+    "com.webos.media"
+  ]
+}

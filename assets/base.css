@@ -1,0 +1,208 @@
+/* ── Reset & box model ───────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Bundled type ─────────────────────────────────────────────────────────────
+   Poppins (SIL Open Font License, freely embeddable) ships inside the app so
+   English/Latin text always looks the same regardless of the TV's own fonts.
+   unicode-range deliberately excludes Arabic (U+0600–06FF etc.) so Arabic text
+   automatically falls through to the next font in the stack instead of being
+   rendered with missing glyphs — we can't legally bundle a third-party Arabic
+   font without an internet connection to fetch one, so Arabic uses the best
+   Arabic-capable font already on the TV (LG ships Arabic system fonts in
+   Arabic-market regions) via the fallback chain in html/body below. */
+@font-face {
+    font-family: 'Sciensta Sans';
+    src: url('fonts/Poppins-Regular.ttf') format('truetype');
+    font-weight: 400; font-style: normal; font-display: swap;
+    unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+2074-20CF, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Sciensta Sans';
+    src: url('fonts/Poppins-Medium.ttf') format('truetype');
+    font-weight: 500 600; font-style: normal; font-display: swap;
+    unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+2074-20CF, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Sciensta Sans';
+    src: url('fonts/Poppins-Bold.ttf') format('truetype');
+    font-weight: 700 900; font-style: normal; font-display: swap;
+    unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+2074-20CF, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ── Responsive scale ────────────────────────────────────────────────────────────
+   Design reference is 1920x1080. Root font-size scales with viewport width so
+   every rem-based measurement (fonts, icons, spacing, tiles) grows/shrinks with
+   the actual screen instead of staying fixed in px. Clamped so 720p panels don't
+   shrink text unreadably small, and 4K panels don't blow it up too far.
+   1rem = 16px at a true 1920-wide viewport.                                      */
+html {
+    font-size: clamp(15px, calc(100vw / 110), 26px);
+}
+
+/* ── Design tokens ───────────────────────────────────────────────────────────── */
+:root {
+    /* Active theme accent, expressed as HSL channels so the Themes settings page
+       can move --accent-h / --accent-s / --accent-l independently (hue picker +
+       a light↔dark slider), without touching anything else in this file. */
+    --accent-h: 355;
+    --accent-s: 96%;
+    --accent-l: 46%;
+    --accent:      hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+    --accent-dim:  hsl(var(--accent-h) var(--accent-s) calc(var(--accent-l) - 12%));
+    --accent-glow: hsla(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 6%), 0.55);
+
+    --gold:       #f5c518;
+    --gold-dim:   #c9990a;
+
+    --bg:         #0c0c0e;
+    --bg2:        #131316;
+    --bg3:        #1b1b20;
+    --bg4:        #242428;
+    --bg5:        #2e2e34;
+
+    --text:       #f0f0f5;
+    --text-dim:   #80808c;
+    --text-faint: #4a4a56;
+
+    /* Three independent transparency dials, each set from Settings → Themes.
+       0 = fully transparent glass, 1 = solid. Kept separate per the brief:
+       list/sidebar panels, cards/tiles, and the header each get their own. */
+    --opacity-list:   0.62;
+    --opacity-card:   0.55;
+    --opacity-header: 0.5;
+
+    /* Idle state: neutral grey glass. Focus state: accent-colored glass, derived
+       from the theme's HSL so every themable surface stays in sync. */
+    --glass-idle-bg:     rgba(255,255,255, calc(0.05 * var(--opacity-card)));
+    --glass-idle-border: rgba(255,255,255, calc(0.16 * var(--opacity-card)));
+    --glass-focus-bg:     hsla(var(--accent-h), var(--accent-s), var(--accent-l), calc(0.30 * var(--opacity-card)));
+    --glass-focus-border: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+
+    --sidebar-w:  22.9rem;   /* 420px @ 1920 reference */
+    --pip-w:      calc(min(28vw, 24rem));
+    --pip-h:      calc(var(--pip-w) * 9 / 16);
+    --logo-w:     4.6rem;
+    --name-w:     14.2rem;
+    --row-h:      5.25rem;
+
+    /* Clearly-visible rounded corners everywhere, per the brief. */
+    --radius-lg:  1.35rem;   /* big tiles / hero / player */
+    --radius-md:  1rem;      /* rows, buttons, chips */
+    --radius-sm:  0.7rem;    /* small badges */
+    --radius:     var(--radius-md);
+
+    --border:     1px solid #22222a;
+    --focus-ring: 0 0 0 0.16rem var(--accent);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────────── */
+html, body {
+    height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Sciensta Sans', 'Dubai', 'Noto Sans Arabic', 'Geeza Pro', 'LG Display', system-ui, -apple-system, sans-serif;
+    font-size: 1.375rem; /* ≈22px @ reference width, scales with root */
+}
+
+/* Real browser focus is intentionally NOT used for visual state anywhere in
+   this app (menus, tiles, cards). Every focusable item is driven by our own
+   D-pad cursor, which toggles the .tv-focus-visible class explicitly. If we
+   let native `:focus-visible` also paint a ring, a single click/tap (the LG
+   Magic Remote's pointer mode fires real click+focus) leaves that one element
+   "stuck" looking focused forever afterward, even once the cursor moves on —
+   because nothing else ever blurs it. So native focus outlines are fully
+   suppressed everywhere except real text inputs, where genuine focus is
+   exactly what we want. */
+
+/* Suppress all focus rings until the user actually interacts (keypress, mouse,
+   or remote button). Without this guard every page would show a stuck focus
+   ring on the first element the moment it loads — the user asked never to see
+   focus unless they're actively navigating. */
+body:not(.has-interacted) .tv-focus-visible {
+    box-shadow: none !important;
+    border-color: transparent !important;
+    background: transparent !important;
+}
+
+*:focus { outline: none; }
+input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible {
+    outline: 0.16rem solid var(--accent); outline-offset: 0.1rem;
+}
+
+/* ── Shared "glass" surface — idle vs focused, used by every tile/row/card ──────
+   Apply .glass-surface to any focusable item; toggle .tv-focus-visible (already
+   used by the app's d-pad focus manager) to flip it into the accent glass state. */
+.glass-surface {
+    background: var(--glass-idle-bg);
+    border: 1px solid var(--glass-idle-border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(0.9rem);
+    -webkit-backdrop-filter: blur(0.9rem);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.glass-surface.tv-focus-visible {
+    background: var(--glass-focus-bg);
+    border-color: var(--glass-focus-border);
+    box-shadow: 0 0 0 0.16rem var(--accent), 0 0 2rem var(--accent-glow);
+    transform: scale(1.045);
+    outline: none;
+}
+
+/* ── D-pad input active state (shared) ───────────────────────────────────────── */
+.tv-input-active {
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 0 0.16rem rgba(197,153,10,0.35) !important;
+    outline: none !important;
+}
+
+/* ── Modals (shared) ─────────────────────────────────────────────────────────── */
+.modal-overlay {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 700;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+}
+.modal-overlay[hidden] { display: none !important; }
+.modal-box {
+    background: var(--bg2); border: 1px solid var(--glass-idle-border);
+    backdrop-filter: blur(1.2rem);
+    border-radius: var(--radius-lg); padding: 1.7rem 1.8rem;
+    box-shadow: 0 0.8rem 2.4rem rgba(0,0,0,0.7); min-width: 24rem; max-width: 29rem; width: 90%;
+}
+.modal-heading { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.1rem; }
+.modal-input {
+    width: 100%; padding: 0.8rem 0.9rem;
+    background: var(--bg4); border: var(--border);
+    border-radius: var(--radius-md); color: var(--text);
+    font-size: 1rem; outline: none; margin-bottom: 1.1rem;
+}
+.modal-input:focus { border-color: var(--gold); }
+.modal-btns { display: flex; gap: 0.6rem; justify-content: flex-end; }
+.modal-btn {
+    padding: 0.8rem 1.7rem; border-radius: var(--radius-md);
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    background: var(--bg5); border: var(--border); color: var(--text-dim);
+}
+.modal-btn:hover, .modal-btn.tv-focus-visible { background: var(--glass-focus-bg); color: var(--text); }
+.modal-btn-ok       { background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.5); border-color: var(--accent); color: #fff; }
+.modal-btn-ok:hover { background: var(--accent); border-color: var(--accent); }
+.modal-btn.tv-focus-visible { box-shadow: 0 0 0 0.16rem var(--accent), 0 0 1.6rem var(--accent-glow) !important; outline: none !important; }
+
+/* ── App wordmark logo (shared by every page header) ────────────────────────
+   "Sciensta" recolors live with the active theme; "IPTV" is always pure white.
+   Text-based so the accent word follows theme changes everywhere. */
+.app-logo { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.app-logo-main {
+    position: relative;
+    font-size: 2rem; font-weight: 800; font-style: normal;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    text-shadow:
+        0 0 1.2rem var(--accent-glow),
+        0 0 2.8rem hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.35),
+        0 0 0.08rem rgba(255,255,255,0.5);
+}
+.app-logo-sub {
+    font-size: 0.9rem; font-weight: 700;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+}

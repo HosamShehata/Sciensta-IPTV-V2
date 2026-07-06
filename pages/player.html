@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sciensta IPTV</title>
+    <meta name="theme-color" content="#000000" />
+    <link rel="stylesheet" href="../assets/base.css" />
+    <script src="../dist/js/polyfills.js"></script>
+    <script src="../js/theme.js"></script>
+    <script src="../js/i18n.js"></script>
+    <link rel="stylesheet" href="../assets/player.css" />
+</head>
+<body class="vod-player-page">
+
+<!-- pip-wrap + video (required by IPTVPlayer constructor) -->
+<div id="pip-wrap">
+    <video id="player" playsinline></video>
+    <div id="player-msg" style="display:none"></div>
+    <div id="osd-seek-flash"></div>  <!-- "+10s" / "-10s" popup over the video -->
+</div>
+
+<!-- OSD — fades out after a few seconds of inactivity -->
+<div id="osd" class="osd-hidden">
+
+    <!-- Top bar: back-to-series/movie (start) — title block (center) — replay (end) -->
+    <div id="osd-top">
+        <button id="player-back-btn" class="osd-btn" title="Back to series">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M13 4L7 10L13 16" stroke="currentColor" stroke-width="2.4"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+
+        <div id="osd-title-block">
+            <span id="player-title"></span>
+            <span id="player-subtitle"></span>
+        </div>
+
+        <button id="player-replay-btn" class="osd-btn" title="Restart">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Bottom bar: big YouTube-style scrubber + control row -->
+    <div id="osd-bottom">
+        <div id="osd-progress-wrap">
+            <span id="osd-time-cur">0:00</span>
+            <div id="osd-seek-track">
+                <div id="osd-seek-buf"></div>
+                <div id="osd-seek-fill"></div>
+                <div id="osd-seek-thumb"></div>
+            </div>
+            <span id="osd-time-dur">--:--</span>
+        </div>
+
+        <div id="osd-controls">
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-prev-ep" title="Previous episode">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-rewind" title="Rewind">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                </svg>
+                <span class="osd-ctrl-secs" id="ctrl-rewind-secs">10</span>
+            </button>
+
+            <button class="osd-btn osd-ctrl-btn osd-ctrl-play" id="ctrl-play" title="Play/Pause">
+                <svg class="icon-play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                <svg class="icon-pause" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+                    <path d="M6 19h4V5H6zm8-14v14h4V5z"/>
+                </svg>
+            </button>
+
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-forward" title="Forward">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.01 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/>
+                </svg>
+                <span class="osd-ctrl-secs" id="ctrl-forward-secs">10</span>
+            </button>
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-next-ep" title="Next episode">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6v12l8.5-6z"/></svg>
+            </button>
+
+            <span class="osd-ctrl-sep"></span>
+
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-episodes" title="Episode list">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M4 6h16M4 12h16M4 18h10"/>
+                </svg>
+            </button>
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-subs" title="Subtitles">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <rect x="2.5" y="5" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="2"/>
+                    <path d="M9 10.6a2.1 2.1 0 1 0 0 2.8M16.5 10.6a2.1 2.1 0 1 0 0 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <button class="osd-btn osd-ctrl-btn" id="ctrl-quality" title="Quality">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                    <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H2.5a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V2.5a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.43.7.7 1.51 1H21.5a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Generic flyout list: used for Subtitles, Quality, and Episode list -->
+    <div id="subs-menu" hidden>
+        <div id="subs-menu-title">Subtitles</div>
+        <div id="subs-menu-list"></div>
+    </div>
+</div>
+
+<script src="../dist/js/iptv-core.js"></script>
+<script src="../config/config.js"></script>
+<script src="../dist/js/player.js"></script>
+<script src="../dist/js/player-vod.js"></script>
+</body>
+</html>

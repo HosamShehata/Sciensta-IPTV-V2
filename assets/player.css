@@ -1,0 +1,461 @@
+/* ═══════════════════════════════════════════════════════════════════
+   player.css — Live TV PiP/fullscreen + VOD standalone player
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════
+   SHARED — PiP wrap & video element
+   ══════════════════════════════════════════════════════════════════════ */
+#pip-wrap {
+    width: var(--pip-w); height: var(--pip-h);
+    background: #000; border-radius: var(--radius);
+    border: 2px solid var(--bg4); overflow: hidden;
+    flex-shrink: 0; position: relative;
+    -webkit-transform: translateZ(0); transform: translateZ(0);
+}
+#pip-wrap:hover { border-color: var(--bg5); }
+#pip-wrap:-webkit-full-screen { width: 100vw; height: 100vh; border-radius: 0; border: none; outline: none; }
+#pip-wrap:fullscreen           { width: 100vw; height: 100vh; border-radius: 0; border: none; outline: none; }
+#pip-wrap.pip-fullscreen-active { width: 100vw; height: 100vh; border-radius: 0; border: none; outline: none; }
+
+/* Unconditional fullscreen guard — set the instant fullscreen is requested
+   (see _enterFullscreen), before we even know whether native fullscreen's
+   "top layer" will visually cover sibling UI on this particular WebOS build.
+   This is what actually fixes categories staying visible behind live
+   playback: we no longer depend on stacking-context behavior at all. */
+body.pip-fs-active #sidebar,
+body.pip-fs-active #tl-header-bar,
+body.pip-fs-active #channel-list-wrap,
+body.pip-fs-active #preview-info { display: none !important; }
+
+/* CSS fullscreen fallback — toggled on by app.js (body.fs-fallback) ONLY when it
+   measures that native fullscreen didn't actually fill the screen (e.g. webOS
+   5.40). The GUI is hidden and the player is stretched over the viewport. It is
+   never set when native fullscreen works, so other devices/simulators are
+   unaffected and playback is never disturbed. */
+body.fs-fallback #sidebar,
+body.fs-fallback #tl-header-bar,
+body.fs-fallback #channel-list-wrap,
+body.fs-fallback #preview-info { display: none !important; }
+body.fs-fallback #preview-bar { padding: 0; height: 100vh; }
+body.fs-fallback #pip-wrap {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    width: 100vw; height: 100vh; z-index: 9999;
+    border: none; border-radius: 0;
+    -webkit-transform: none; transform: none;
+}
+
+#player { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+#player-msg {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 40px;
+    background: rgba(0,0,0,0.7); color: var(--text-dim); font-size: 20px; pointer-events: none;
+}
+#player-msg .pm-title { font-size: 24px; font-weight: 700; color: #fff; }
+#player-msg .pm-detail {
+    margin-top: 14px; font-size: 15px; line-height: 1.6;
+    color: rgba(255,255,255,0.62); max-width: 760px;
+    font-family: 'SF Mono', 'Consolas', monospace;
+}
+
+/* ── Subtitle picker ──────────────────────────────────────────────────── */
+#subs-menu {
+    position: absolute;
+    right: 40px;
+    bottom: 122px;
+    min-width: 230px;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: rgba(18,20,28,0.96);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 10px;
+    z-index: 30;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+#subs-menu-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.07em; color: rgba(255,255,255,0.5);
+    padding: 6px 12px 10px;
+}
+.subs-opt {
+    display: block; width: 100%; text-align: left;
+    padding: 13px 14px; margin: 2px 0;
+    border: none; border-radius: 11px;
+    background: transparent; color: #fff;
+    font-size: 16px; font-family: inherit; cursor: pointer;
+    -webkit-transition: background 0.12s ease; transition: background 0.12s ease;
+}
+.subs-opt.current::after { content: " ✓"; color: var(--accent, #3b82f6); }
+.subs-opt.tv-focus-visible { background: rgba(255,255,255,0.16); outline: none; }
+.subs-opt.subs-sep { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 16px; }
+
+/* ── Subtitle cue rendering + size ────────────────────────────────────── */
+#player::cue { background: rgba(0,0,0,0.55); color: #fff; line-height: 1.3; }
+#player.subs-md::cue { font-size: 100%; }
+#player.subs-lg::cue { font-size: 138%; }
+#player.subs-xl::cue { font-size: 178%; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   LIVE TV — PiP bar (channel name + fullscreen button)
+   ══════════════════════════════════════════════════════════════════════ */
+#pip-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; background: linear-gradient(transparent, rgba(0,0,0,0.92));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+#pip-wrap:hover #pip-bar { opacity: 1; }
+
+/* Hide pip-bar entirely in fullscreen — the fs-osd takes over */
+#pip-wrap.pip-fullscreen-active #pip-bar { display: none; }
+
+#pip-channel-name {
+    font-size: 18px; font-weight: 600; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px;
+}
+#pip-fullscreen-btn {
+    background: rgba(255,255,255,0.2); border: none; color: #fff;
+    font-size: 24px; width: 46px; height: 46px; border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#pip-fullscreen-btn:hover,
+#pip-fullscreen-btn.tv-focus-visible { background: var(--accent); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   LIVE TV — Fullscreen OSD (EPG / channel info)
+   ══════════════════════════════════════════════════════════════════════ */
+#fs-osd {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 0; z-index: 20;
+    opacity: 0; transition: opacity 0.3s ease;
+}
+#fs-osd.osd-visible { opacity: 1; }
+#fs-osd.osd-hidden  { opacity: 0; }
+
+#fs-osd-top {
+    background: linear-gradient(to bottom, rgba(0,0,0,0.82) 0%, transparent 100%);
+    padding: 28px 32px 48px;
+}
+#fs-osd-channel {
+    font-size: 2.2em; font-weight: 700; color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#fs-osd-bottom {
+    background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%);
+    padding: 48px 32px 28px; display: flex; flex-direction: column; gap: 10px;
+}
+#fs-osd-epg-row,
+#fs-osd-epg-row2 { display: flex; align-items: center; gap: 14px; }
+#fs-osd-epg-row2 { opacity: 0.75; }
+
+.fs-osd-badge {
+    font-size: 0.72em; font-weight: 700; padding: 4px 9px; border-radius: 4px;
+    flex-shrink: 0; letter-spacing: 0.04em;
+}
+.fs-osd-badge.now  { background: var(--accent); color: #fff; }
+.fs-osd-badge.next { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.85); }
+
+#fs-osd-now-title {
+    font-size: 1.3em; font-weight: 600; color: #fff;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+}
+#fs-osd-next-title {
+    font-size: 1.05em; font-weight: 500; color: rgba(255,255,255,0.85);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+}
+#fs-osd-now-time,
+#fs-osd-next-time { font-size: 0.95em; color: rgba(255,255,255,0.65); flex-shrink: 0; }
+
+#fs-osd-bar-wrap {
+    height: 4px; background: rgba(255,255,255,0.2); border-radius: 3px;
+    overflow: hidden; margin-top: 4px;
+}
+#fs-osd-bar-fill {
+    height: 100%; background: var(--accent); border-radius: 3px;
+    transition: width 0.5s linear;
+}
+
+/* Fixed size, not clamp() — clamp() is Chromium 79+ and is dropped on webOS 5.40. */
+#pip-wrap.pip-fullscreen-active #fs-osd { font-size: 20px; }
+
+/* ── Stream quality + channel number badges (top-right of OSD) ──── */
+#fs-osd-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+#fs-osd-top-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    padding-left: 20px;
+}
+
+#fs-osd-quality {
+    font-size: 0.78em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.9);
+    border: 1px solid rgba(255,255,255,0.25);
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+}
+#fs-osd-quality.quality-hd   { background: rgba(229,0,30,0.5); border-color: var(--accent); color: #fff; }
+#fs-osd-quality.quality-fhd  { background: rgba(229,0,30,0.7); border-color: var(--accent); color: #fff; }
+#fs-osd-quality.quality-4k   { background: rgba(180,0,220,0.6); border-color: #c040f0; color: #fff; }
+#fs-osd-quality[hidden]       { display: none; }
+
+#fs-osd-ch-num {
+    font-size: 0.75em;
+    font-weight: 600;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.04em;
+}
+#fs-osd-ch-num[hidden] { display: none; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   VOD PLAYER PAGE — full-screen standalone player (player.html)
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Shell — overrides base.css body for the player page only.
+   Applied via .vod-player-page on <body> in player.html.        */
+.vod-player-page {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+}
+
+/* On the player page the video fills the viewport, not pip-wrap */
+.vod-player-page #pip-wrap {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    width: 100% !important; height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+}
+
+/* player-msg needs fixed positioning when pip-wrap is full-screen */
+.vod-player-page #player-msg {
+    position: fixed;
+}
+
+/* ── VOD OSD wrapper ──────────────────────────────────────────────── */
+#osd {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+        linear-gradient(180deg, rgba(0,0,0,0.75) 0%, transparent 22%),
+        linear-gradient(0deg,   rgba(0,0,0,0.85) 0%, transparent 32%);
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+#osd.osd-hidden        { opacity: 0; pointer-events: none !important; }
+#osd:not(.osd-hidden)  { pointer-events: auto; opacity: 1; }
+
+/* "+10s"/"-10s" flash shown over the video itself on every seek */
+#osd-seek-flash {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    font-size: 2.4rem; font-weight: 800; color: #fff;
+    text-shadow: 0 0.2rem 1rem rgba(0,0,0,0.7);
+    background: rgba(0,0,0,0.35); border-radius: var(--radius-lg, 20px);
+    padding: 0.6rem 1.4rem;
+    opacity: 0; pointer-events: none; z-index: 15;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#osd-seek-flash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* ── VOD OSD top bar: back (start) — title block (center) — replay (end) ── */
+#osd-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 36px 48px 0;
+}
+
+#osd-title-block {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.4rem;
+    max-width: calc(100vw - 260px);
+    text-align: center;
+}
+#player-title {
+    font-size: 2rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+    max-width: 100%;
+}
+#player-subtitle {
+    font-size: 1.35rem; font-weight: 600;
+    color: rgba(255,255,255,0.75);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+}
+
+/* ── VOD OSD bottom bar ───────────────────────────────────────────── */
+#osd-bottom {
+    padding: 0 40px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* ── Progress row — big, YouTube-style, easy to grab and drag ────────── */
+#osd-progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+#osd-time-cur,
+#osd-time-dur {
+    font-size: 15px; font-weight: 700;
+    color: rgba(255,255,255,0.8);
+    min-width: 48px; flex-shrink: 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    font-variant-numeric: tabular-nums;
+}
+#osd-time-dur { text-align: end; }
+
+#osd-seek-track {
+    flex: 1; height: 10px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 999px; position: relative;
+    cursor: pointer;
+}
+
+#osd-seek-buf {
+    position: absolute; inset-inline-start: 0; top: 0; bottom: 0;
+    background: rgba(255,255,255,0.3);
+    border-radius: 999px; width: 0%;
+    pointer-events: none;
+}
+#osd-seek-fill {
+    position: absolute; inset-inline-start: 0; top: 0; bottom: 0;
+    background: var(--accent);
+    border-radius: 999px; width: 0%;
+    pointer-events: none;
+}
+#osd-seek-thumb {
+    position: absolute; top: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    width: 22px; height: 22px;
+    background: #fff; border-radius: 50%;
+    box-shadow: 0 0 0 4px hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.4), 0 0.1rem 0.4rem rgba(0,0,0,0.6);
+    pointer-events: none;
+    left: 0%;
+}
+
+/* ── Controls row — with a small caption under every button ──────────── */
+#osd-controls {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 28px;
+    padding-bottom: 1.6rem; /* room for the caption line below each button */
+}
+.osd-ctrl-sep {
+    width: 1px; align-self: stretch;
+    background: rgba(255,255,255,0.18);
+    margin: 6px 6px 0;
+}
+
+/* ── Shared OSD button ────────────────────────────────────────────── */
+.osd-btn {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 50%; color: #fff; cursor: pointer;
+    transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+    flex-shrink: 0; backdrop-filter: blur(6px);
+}
+.osd-btn:hover {
+    background: rgba(255,255,255,0.22);
+    transform: scale(1.08);
+}
+.osd-btn.tv-focus-visible {
+    background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.35);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.5);
+    transform: scale(1.12);
+    outline: none;
+}
+/* Caption under each control button */
+.osd-ctrl-btn::after {
+    content: attr(title);
+    position: absolute; top: calc(100% + 0.5rem); left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+    color: rgba(255,255,255,0.65);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+}
+
+#player-back-btn { width: 64px; height: 64px; }
+#player-replay-btn { width: 58px; height: 58px; }
+
+.osd-ctrl-btn { width: 68px; height: 68px; }
+.osd-ctrl-secs {
+    position: absolute; bottom: -0.4rem; left: 50%; transform: translateX(-50%);
+    font-size: 0.65rem; font-weight: 800; color: #fff;
+    background: var(--accent); border-radius: 999px; padding: 0 0.35rem; line-height: 1.3;
+}
+
+.osd-ctrl-play {
+    width: 72px; height: 72px;
+    background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.7) !important;
+    border-color: var(--accent) !important;
+}
+.osd-ctrl-play:hover          { background: var(--accent) !important; }
+.osd-ctrl-play.tv-focus-visible {
+    background: var(--accent) !important;
+    box-shadow: 0 0 0 4px hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.55) !important;
+}
+
+/* ── Generic flyout list (Subtitles / Episodes / Quality) ─────────────── */
+#subs-menu {
+    position: fixed; top: 50%; inset-inline-end: 3rem;
+    transform: translateY(-50%);
+    width: 20rem; max-height: 70vh; overflow-y: auto;
+    background: rgba(15,15,18,0.92); backdrop-filter: blur(1rem);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius-lg, 20px);
+    padding: 1rem; z-index: 20;
+}
+#subs-menu-title {
+    font-size: 1rem; font-weight: 800; color: #fff;
+    padding: 0.4rem 0.6rem 0.8rem;
+}
+.subs-opt {
+    display: block; width: 100%; text-align: start;
+    padding: 0.65rem 0.8rem; margin-bottom: 0.2rem;
+    background: transparent; border: none; border-radius: var(--radius-md, 12px);
+    color: rgba(255,255,255,0.75); font-size: 0.95rem; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+}
+.subs-opt.current { color: var(--accent); }
+.subs-opt.subs-info { color: var(--text-dim, rgba(255,255,255,0.55)); cursor: default; }
+.subs-opt.subs-info.tv-focus-visible, .subs-opt.subs-info:hover { background: transparent; color: var(--text-dim, rgba(255,255,255,0.55)); }
+.subs-opt.tv-focus-visible, .subs-opt:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.subs-opt.subs-sep { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 0.4rem; padding-top: 0.8rem; }
